@@ -1,0 +1,225 @@
+{% extends "base.html" %}
+
+{% block title %}Aeon Stealth - Secure Steganography | AEON{% endblock %}
+
+{% block content %}
+<div class="tool-container">
+    <div class="tool-header">
+        <h1>🔐 Aeon Stealth</h1>
+        <p>Hide encrypted messages inside images using zero-knowledge steganography</p>
+    </div>
+    
+    <!-- Tab Navigation -->
+    <div class="tool-card">
+        <div style="display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border-color);">
+            <button id="encode-tab" class="btn btn-secondary" style="border-radius: 0; border-bottom: 2px solid var(--accent-primary);" onclick="switchTab('encode')">Encode Message</button>
+            <button id="decode-tab" class="btn btn-secondary" style="border-radius: 0;" onclick="switchTab('decode')">Decode Message</button>
+        </div>
+        
+        <div id="alert-container"></div>
+        
+        <!-- Encode Tab -->
+        <div id="encode-section">
+            <div class="form-group">
+                <label class="form-label">Secret Message</label>
+                <textarea id="secret-message" class="form-textarea" placeholder="Enter your secret message here..."></textarea>
+                <p class="text-xs text-tertiary mt-1">✓ Encrypted client-side before upload using AES-256</p>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Cover Image</label>
+                <div id="encode-drop-zone" class="file-upload">
+                    <div class="file-upload-icon">📁</div>
+                    <p class="file-upload-text">Click or drag image here</p>
+                    <p class="file-upload-hint">PNG, JPG, WebP (Max 16MB)</p>
+                    <input type="file" id="encode-file-input" accept="image/*">
+                </div>
+                <div id="encode-preview" class="file-preview hidden">
+                    <div class="file-preview-info">
+                        <div class="file-preview-name" id="encode-file-name"></div>
+                        <div class="file-preview-size" id="encode-file-size"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="encode-btn" class="btn btn-primary btn-full" onclick="encodeMessage()">Hide Message in Image</button>
+            
+            <div id="encode-results" class="results hidden">
+                <h3>Success! Your message is hidden</h3>
+                <p class="text-sm text-secondary mb-2">The encrypted message has been embedded in the image. Download and share it securely.</p>
+                <button id="download-encoded" class="btn btn-primary btn-full">Download Image</button>
+            </div>
+        </div>
+        
+        <!-- Decode Tab -->
+        <div id="decode-section" class="hidden">
+            <div class="form-group">
+                <label class="form-label">Image with Hidden Message</label>
+                <div id="decode-drop-zone" class="file-upload">
+                    <div class="file-upload-icon">📁</div>
+                    <p class="file-upload-text">Click or drag image here</p>
+                    <p class="file-upload-hint">PNG, JPG, WebP (Max 16MB)</p>
+                    <input type="file" id="decode-file-input" accept="image/*">
+                </div>
+                <div id="decode-preview" class="file-preview hidden">
+                    <div class="file-preview-info">
+                        <div class="file-preview-name" id="decode-file-name"></div>
+                        <div class="file-preview-size" id="decode-file-size"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="decode-btn" class="btn btn-primary btn-full" onclick="decodeMessage()">Extract Hidden Message</button>
+            
+            <div id="decode-results" class="results hidden">
+                <h3>Decrypted Message</h3>
+                <textarea id="decoded-message" class="form-textarea" readonly></textarea>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let encodeFile = null;
+let decodeFile = null;
+let downloadUrl = null;
+
+// Tab switching
+function switchTab(tab) {
+    const encodeTab = document.getElementById('encode-tab');
+    const decodeTab = document.getElementById('decode-tab');
+    const encodeSection = document.getElementById('encode-section');
+    const decodeSection = document.getElementById('decode-section');
+    
+    if (tab === 'encode') {
+        encodeTab.style.borderBottom = '2px solid var(--accent-primary)';
+        decodeTab.style.borderBottom = 'none';
+        encodeSection.classList.remove('hidden');
+        decodeSection.classList.add('hidden');
+    } else {
+        decodeTab.style.borderBottom = '2px solid var(--accent-primary)';
+        encodeTab.style.borderBottom = 'none';
+        decodeSection.classList.remove('hidden');
+        encodeSection.classList.add('hidden');
+    }
+}
+
+// Encode file uploader
+new FileUploader('encode-drop-zone', 'encode-file-input', (file) => {
+    encodeFile = file;
+    document.getElementById('encode-file-name').textContent = file.name;
+    document.getElementById('encode-file-size').textContent = formatFileSize(file.size);
+    document.getElementById('encode-preview').classList.remove('hidden');
+});
+
+// Decode file uploader
+new FileUploader('decode-drop-zone', 'decode-file-input', (file) => {
+    decodeFile = file;
+    document.getElementById('decode-file-name').textContent = file.name;
+    document.getElementById('decode-file-size').textContent = formatFileSize(file.size);
+    document.getElementById('decode-preview').classList.remove('hidden');
+});
+
+// Encode message
+async function encodeMessage() {
+    const message = document.getElementById('secret-message').value.trim();
+    
+    if (!message) {
+        showAlert('Please enter a secret message', 'error');
+        return;
+    }
+    
+    if (!encodeFile) {
+        showAlert('Please select an image', 'error');
+        return;
+    }
+    
+    // Encrypt message client-side
+    const encryptedMessage = EncryptionUtils.encrypt(message);
+    
+    if (!encryptedMessage) {
+        showAlert('Encryption failed', 'error');
+        return;
+    }
+    
+    setLoading('encode-btn', true);
+    
+    try {
+        const formData = new FormData();
+        formData.append('image', encodeFile);
+        formData.append('encrypted_message', encryptedMessage);
+        
+        const response = await fetch('/api/stealth/encode', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            downloadUrl = data.download_url;
+            document.getElementById('encode-results').classList.remove('hidden');
+            showAlert('Message successfully hidden in image!', 'success');
+        } else {
+            showAlert(data.error || 'Encoding failed', 'error');
+        }
+    } catch (error) {
+        showAlert('Network error: ' + error.message, 'error');
+    } finally {
+        setLoading('encode-btn', false);
+        document.getElementById('encode-btn').innerHTML = 'Hide Message in Image';
+    }
+}
+
+// Download encoded image
+document.getElementById('download-encoded')?.addEventListener('click', () => {
+    if (downloadUrl) {
+        window.location.href = downloadUrl;
+    }
+});
+
+// Decode message
+async function decodeMessage() {
+    if (!decodeFile) {
+        showAlert('Please select an image', 'error');
+        return;
+    }
+    
+    setLoading('decode-btn', true);
+    
+    try {
+        const formData = new FormData();
+        formData.append('image', decodeFile);
+        
+        const response = await fetch('/api/stealth/decode', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            // Decrypt message client-side
+            const decryptedMessage = EncryptionUtils.decrypt(data.encrypted_message);
+            
+            if (decryptedMessage) {
+                document.getElementById('decoded-message').value = decryptedMessage;
+                document.getElementById('decode-results').classList.remove('hidden');
+                showAlert('Message successfully extracted and decrypted!', 'success');
+            } else {
+                showAlert('Decryption failed. Wrong key or corrupted data.', 'error');
+            }
+        } else {
+            showAlert(data.error || 'No hidden message found', 'error');
+        }
+    } catch (error) {
+        showAlert('Network error: ' + error.message, 'error');
+    } finally {
+        setLoading('decode-btn', false);
+        document.getElementById('decode-btn').innerHTML = 'Extract Hidden Message';
+    }
+}
+</script>
+{% endblock %}

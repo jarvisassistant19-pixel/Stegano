@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero">
+    <h1>AEON</h1>
+    <p class="subtitle">Privacy-First Digital Utility Suite</p>
+    <p class="description">
+        Timeless tools for the digital age. Secure steganography, metadata removal, format conversion, and more.
+        Built with zero-knowledge architecture—your data never leaves your device unencrypted.
+    </p>
+    <a href="/stealth" class="cta-button">Try Aeon Stealth →</a>
+</section>
+
+<!-- Utilities Section -->
+<section id="utilities" class="utilities">
+    <h2 class="section-title">Pro Utilities</h2>
+    <div class="utilities-grid">
+        <!-- Aeon Stealth -->
+        <a href="/stealth" class="utility-card">
+            <div class="utility-icon">🔐</div>
+            <h3>Aeon Stealth</h3>
+            <p>Hide encrypted messages inside images using advanced steganography. Zero-knowledge encryption ensures only you can decrypt the hidden content.</p>
+        </a>
+        
+        <!-- Metadata Wiper -->
+        <a href="/metadata-wiper" class="utility-card">
+            <div class="utility-icon">🧹</div>
+            <h3>Metadata Wiper</h3>
+            <p>Strip all EXIF data, GPS coordinates, and device information from your images. Perfect for privacy-conscious sharing.</p>
+        </a>
+        
+        <!-- Prism Converter -->
+        <a href="/prism-converter" class="utility-card">
+            <div class="utility-icon">🎨</div>
+            <h3>Prism Converter</h3>
+            <p>Smart format conversion between PNG, JPG, WebP, and BMP. Optimized for quality and compatibility.</p>
+        </a>
+        
+        <!-- Quantum Compress -->
+        <a href="/quantum-compress" class="utility-card">
+            <div class="utility-icon">⚡</div>
+            <h3>Quantum Compress</h3>
+            <p>Intelligent image compression with quality control. Reduce file sizes without sacrificing visual fidelity.</p>
+        </a>
+        
+        <!-- Rapid QR -->
+        <a href="/rapid-qr" class="utility-card">
+            <div class="utility-icon">📱</div>
+            <h3>Rapid QR</h3>
+            <p>Generate high-quality QR codes instantly. Perfect for sharing URLs, contact info, and more.</p>
+        </a>
+    </div>
+</section>
+{% endblock %}
