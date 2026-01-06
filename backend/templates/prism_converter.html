@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Prism Converter - Image Format Conversion | AEON{% endblock %}
+
+{% block content %}
+<div class="tool-container">
+    <div class="tool-header">
+        <h1>🎨 Prism Converter</h1>
+        <p>Smart format conversion for all your image needs</p>
+    </div>
+    
+    <div class="tool-card">
+        <div id="alert-container"></div>
+        
+        <div class="form-group">
+            <label class="form-label">Upload Image</label>
+            <div id="file-drop-zone" class="file-upload">
+                <div class="file-upload-icon">📁</div>
+                <p class="file-upload-text">Click or drag image here</p>
+                <p class="file-upload-hint">PNG, JPG, WebP, BMP (Max 16MB)</p>
+                <input type="file" id="file-input" accept="image/*">
+            </div>
+            <div id="file-preview" class="file-preview hidden">
+                <div class="file-preview-info">
+                    <div class="file-preview-name" id="file-name"></div>
+                    <div class="file-preview-size" id="file-size"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Convert To</label>
+            <select id="target-format" class="form-select">
+                <option value="png">PNG - Lossless, transparency support</option>
+                <option value="jpg">JPG - Small file size, no transparency</option>
+                <option value="webp">WebP - Modern, excellent compression</option>
+                <option value="bmp">BMP - Uncompressed, maximum quality</option>
+            </select>
+        </div>
+        
+        <button id="convert-btn" class="btn btn-primary btn-full" onclick="convertFormat()">Convert Image</button>
+        
+        <div id="results" class="results hidden">
+            <h3>Conversion Complete</h3>
+            <div class="result-item">
+                <span class="result-label">New Format</span>
+                <span class="result-value" id="result-format"></span>
+            </div>
+            <button id="download-btn" class="btn btn-primary btn-full mt-3">Download Converted Image</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedFile = null;
+let downloadUrl = null;
+
+// File uploader
+new FileUploader('file-drop-zone', 'file-input', (file) => {
+    selectedFile = file;
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-size').textContent = formatFileSize(file.size);
+    document.getElementById('file-preview').classList.remove('hidden');
+    document.getElementById('results').classList.add('hidden');
+});
+
+// Convert format
+async function convertFormat() {
+    if (!selectedFile) {
+        showAlert('Please select an image', 'error');
+        return;
+    }
+    
+    const targetFormat = document.getElementById('target-format').value;
+    setLoading('convert-btn', true);
+    
+    try {
+        const formData = new FormData();
+        formData.append('image', selectedFile);
+        formData.append('format', targetFormat);
+        
+        const response = await fetch('/api/prism-converter/convert', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            downloadUrl = data.download_url;
+            document.getElementById('result-format').textContent = data.format.toUpperCase();
+            document.getElementById('results').classList.remove('hidden');
+            showAlert('Image converted successfully!', 'success');
+        } else {
+            showAlert(data.error || 'Conversion failed', 'error');
+        }
+    } catch (error) {
+        showAlert('Network error: ' + error.message, 'error');
+    } finally {
+        setLoading('convert-btn', false);
+        document.getElementById('convert-btn').innerHTML = 'Convert Image';
+    }
+}
+
+// Download converted image
+document.getElementById('download-btn')?.addEventListener('click', () => {
+    if (downloadUrl) {
+        window.location.href = downloadUrl;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Metadata Wiper - Remove EXIF Data | AEON{% endblock %}
+
+{% block content %}
+<div class="tool-container">
+    <div class="tool-header">
+        <h1>🧹 Metadata Wiper</h1>
+        <p>Remove all EXIF, GPS, and device metadata from your images for privacy</p>
+    </div>
+    
+    <div class="tool-card">
+        <div id="alert-container"></div>
+        
+        <div class="form-group">
+            <label class="form-label">Upload Image</label>
+            <div id="file-drop-zone" class="file-upload">
+                <div class="file-upload-icon">📁</div>
+                <p class="file-upload-text">Click or drag image here</p>
+                <p class="file-upload-hint">PNG, JPG, WebP (Max 16MB)</p>
+                <input type="file" id="file-input" accept="image/*">
+            </div>
+            <div id="file-preview" class="file-preview hidden">
+                <div class="file-preview-info">
+                    <div class="file-preview-name" id="file-name"></div>
+                    <div class="file-preview-size" id="file-size"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="alert alert-info mb-3">
+            <span>ℹ</span>
+            <span>This tool removes: Camera model, GPS coordinates, date/time, software info, and all other metadata</span>
+        </div>
+        
+        <button id="clean-btn" class="btn btn-primary btn-full" onclick="cleanMetadata()">Remove All Metadata</button>
+        
+        <div id="results" class="results hidden">
+            <h3>Metadata Removed Successfully</h3>
+            <p class="text-sm text-secondary mb-2">Your image is now privacy-safe. All identifying information has been stripped.</p>
+            <div class="result-item">
+                <span class="result-label">Status</span>
+                <span class="result-value" style="color: #22c55e;">✓ Cleaned</span>
+            </div>
+            <button id="download-btn" class="btn btn-primary btn-full mt-3">Download Clean Image</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedFile = null;
+let downloadUrl = null;
+
+// File uploader
+new FileUploader('file-drop-zone', 'file-input', (file) => {
+    selectedFile = file;
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-size').textContent = formatFileSize(file.size);
+    document.getElementById('file-preview').classList.remove('hidden');
+    document.getElementById('results').classList.add('hidden');
+});
+
+// Clean metadata
+async function cleanMetadata() {
+    if (!selectedFile) {
+        showAlert('Please select an image', 'error');
+        return;
+    }
+    
+    setLoading('clean-btn', true);
+    
+    try {
+        const formData = new FormData();
+        formData.append('image', selectedFile);
+        
+        const response = await fetch('/api/metadata-wiper/clean', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            downloadUrl = data.download_url;
+            document.getElementById('results').classList.remove('hidden');
+            showAlert(data.message, 'success');
+        } else {
+            showAlert(data.error || 'Cleaning failed', 'error');
+        }
+    } catch (error) {
+        showAlert('Network error: ' + error.message, 'error');
+    } finally {
+        setLoading('clean-btn', false);
+        document.getElementById('clean-btn').innerHTML = 'Remove All Metadata';
+    }
+}
+
+// Download clean image
+document.getElementById('download-btn')?.addEventListener('click', () => {
+    if (downloadUrl) {
+        window.location.href = downloadUrl;
+    }
+});
+</script>
+{% endblock %}
