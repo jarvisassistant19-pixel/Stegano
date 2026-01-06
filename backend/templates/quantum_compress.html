@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Quantum Compress - Intelligent Image Compression | AEON{% endblock %}
+
+{% block content %}
+<div class="tool-container">
+    <div class="tool-header">
+        <h1>⚡ Quantum Compress</h1>
+        <p>Intelligent image compression with quality control</p>
+    </div>
+    
+    <div class="tool-card">
+        <div id="alert-container"></div>
+        
+        <div class="form-group">
+            <label class="form-label">Upload Image</label>
+            <div id="file-drop-zone" class="file-upload">
+                <div class="file-upload-icon">📁</div>
+                <p class="file-upload-text">Click or drag image here</p>
+                <p class="file-upload-hint">PNG, JPG, WebP (Max 16MB)</p>
+                <input type="file" id="file-input" accept="image/*">
+            </div>
+            <div id="file-preview" class="file-preview hidden">
+                <div class="file-preview-info">
+                    <div class="file-preview-name" id="file-name"></div>
+                    <div class="file-preview-size" id="file-size"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label class="form-label">Compression Quality: <span id="quality-value">75</span>%</label>
+            <input type="range" id="quality-slider" class="form-input" min="1" max="100" value="75" style="cursor: pointer;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--text-tertiary); margin-top: 0.5rem;">
+                <span>Maximum Compression</span>
+                <span>Best Quality</span>
+            </div>
+        </div>
+        
+        <button id="compress-btn" class="btn btn-primary btn-full" onclick="compressImage()">Compress Image</button>
+        
+        <div id="results" class="results hidden">
+            <h3>Compression Complete</h3>
+            <div class="result-item">
+                <span class="result-label">Original Size</span>
+                <span class="result-value" id="original-size"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Compressed Size</span>
+                <span class="result-value" id="compressed-size"></span>
+            </div>
+            <div class="result-item">
+                <span class="result-label">Size Reduction</span>
+                <span class="result-value" style="color: #22c55e;" id="reduction"></span>
+            </div>
+            <button id="download-btn" class="btn btn-primary btn-full mt-3">Download Compressed Image</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let selectedFile = null;
+let downloadUrl = null;
+
+// Quality slider
+document.getElementById('quality-slider')?.addEventListener('input', (e) => {
+    document.getElementById('quality-value').textContent = e.target.value;
+});
+
+// File uploader
+new FileUploader('file-drop-zone', 'file-input', (file) => {
+    selectedFile = file;
+    document.getElementById('file-name').textContent = file.name;
+    document.getElementById('file-size').textContent = formatFileSize(file.size);
+    document.getElementById('file-preview').classList.remove('hidden');
+    document.getElementById('results').classList.add('hidden');
+});
+
+// Compress image
+async function compressImage() {
+    if (!selectedFile) {
+        showAlert('Please select an image', 'error');
+        return;
+    }
+    
+    const quality = document.getElementById('quality-slider').value;
+    setLoading('compress-btn', true);
+    
+    try {
+        const formData = new FormData();
+        formData.append('image', selectedFile);
+        formData.append('quality', quality);
+        
+        const response = await fetch('/api/quantum-compress/compress', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            downloadUrl = data.download_url;
+            document.getElementById('original-size').textContent = formatFileSize(data.original_size);
+            document.getElementById('compressed-size').textContent = formatFileSize(data.compressed_size);
+            document.getElementById('reduction').textContent = data.reduction_percent + '% smaller';
+            document.getElementById('results').classList.remove('hidden');
+            showAlert('Image compressed successfully!', 'success');
+        } else {
+            showAlert(data.error || 'Compression failed', 'error');
+        }
+    } catch (error) {
+        showAlert('Network error: ' + error.message, 'error');
+    } finally {
+        setLoading('compress-btn', false);
+        document.getElementById('compress-btn').innerHTML = 'Compress Image';
+    }
+}
+
+// Download compressed image
+document.getElementById('download-btn')?.addEventListener('click', () => {
+    if (downloadUrl) {
+        window.location.href = downloadUrl;
+    }
+});
+</script>
+{% endblock %}

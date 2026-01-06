@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block title %}Rapid QR - QR Code Generator | AEON{% endblock %}
+
+{% block content %}
+<div class="tool-container">
+    <div class="tool-header">
+        <h1>📱 Rapid QR</h1>
+        <p>Generate high-quality QR codes instantly</p>
+    </div>
+    
+    <div class="tool-card">
+        <div id="alert-container"></div>
+        
+        <div class="form-group">
+            <label class="form-label">Content</label>
+            <textarea id="qr-text" class="form-textarea" placeholder="Enter URL, text, contact info, or any data..."></textarea>
+            <p class="text-xs text-tertiary mt-1">Tip: URLs, phone numbers, WiFi credentials, vCards, and more</p>
+        </div>
+        
+        <div class="alert alert-info mb-3">
+            <span>ℹ</span>
+            <span>High error correction enabled - QR codes remain scannable even if partially damaged</span>
+        </div>
+        
+        <button id="generate-btn" class="btn btn-primary btn-full" onclick="generateQR()">Generate QR Code</button>
+        
+        <div id="results" class="results hidden">
+            <h3>QR Code Generated</h3>
+            <p class="text-sm text-secondary mb-2">Your QR code is ready to download and use.</p>
+            <button id="download-btn" class="btn btn-primary btn-full">Download QR Code</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let downloadUrl = null;
+
+// Generate QR code
+async function generateQR() {
+    const text = document.getElementById('qr-text').value.trim();
+    
+    if (!text) {
+        showAlert('Please enter content for the QR code', 'error');
+        return;
+    }
+    
+    setLoading('generate-btn', true);
+    
+    try {
+        const response = await fetch('/api/rapid-qr/generate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ text })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            downloadUrl = data.download_url;
+            document.getElementById('results').classList.remove('hidden');
+            showAlert('QR code generated successfully!', 'success');
+        } else {
+            showAlert(data.error || 'Generation failed', 'error');
+        }
+    } catch (error) {
+        showAlert('Network error: ' + error.message, 'error');
+    } finally {
+        setLoading('generate-btn', false);
+        document.getElementById('generate-btn').innerHTML = 'Generate QR Code';
+    }
+}
+
+// Download QR code
+document.getElementById('download-btn')?.addEventListener('click', () => {
+    if (downloadUrl) {
+        window.location.href = downloadUrl;
+    }
+});
+</script>
+{% endblock %}
