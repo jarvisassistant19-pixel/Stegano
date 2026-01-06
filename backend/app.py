@@ -237,11 +237,22 @@ def convert_format():
             img = background
         
         # Save in new format
-        save_kwargs = {'quality': 95, 'optimize': True}
-        if target_format == 'webp':
-            save_kwargs['quality'] = 90
+        save_kwargs = {'optimize': True}
         
-        img.save(output_path, format=target_format.upper(), **save_kwargs)
+        # Format-specific settings
+        if target_format in ['jpg', 'jpeg', 'webp']:
+            save_kwargs['quality'] = 90 if target_format == 'webp' else 95
+        
+        # Map format names
+        format_map = {
+            'jpg': 'JPEG',
+            'jpeg': 'JPEG',
+            'png': 'PNG',
+            'webp': 'WEBP',
+            'bmp': 'BMP'
+        }
+        
+        img.save(output_path, format=format_map.get(target_format, 'PNG'), **save_kwargs)
         
         return jsonify({
             'success': True,
